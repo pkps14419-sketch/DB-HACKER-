@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DB HACKER</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#000000">
+
+  <!-- Swiper Slider -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@900&family=Rajdhani:wght@700&display=swap');
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:#000;color:#fff;font-family:'Rajdhani',sans-serif;min-height:100vh;}
+    #loading{text-align:center;padding:100px;font-size:22px;}
+    #app{display:none;padding:15px;text-align:center;}
+
+    /* Slider */
+    .swiper{width:100%;height:210px;border-radius:18px;overflow:hidden;margin-bottom:25px;
+      border:4px solid #ff0;box-shadow:0 0 35px rgba(255,215,0,0.7);}
+    .swiper-slide img{width:100%;height:100%;object-fit:cover;}
+
+    /* Header */
+    .header h1{font-family:'Orbitron',sans-serif;font-size:34px;margin:10px 0;
+      text-shadow:0 0 20px #ff0, 0 0 40px #ff0;color:#fff;}
+    .tiktok{font-size:19px;color:#ff0;text-shadow:0 0 12px #ff0;margin:8px 0;}
+    .logo-circle{width:150px;height:150px;border-radius:50%;overflow:hidden;margin:25px auto;
+      border:7px solid #ff0;box-shadow:0 0 50px #ff0, inset 0 0 30px #ff0;}
+    .logo-circle img{width:100%;height:100%;object-fit:cover;}
+    .bio{margin:20px 0;font-size:17px;line-height:1.7;padding:0 15px;opacity:0.92;}
+
+    /* Download Button - একদম তোমার স্ক্রিনশটের মতো */
+    .dl-btn{
+      display:block;background:#ffd700;color:#000;font-weight:900;font-size:19px;
+      padding:19px;margin:16px auto;border-radius:50px;text-decoration:none;
+      width:94%;max-width:430px;box-shadow:0 10px 30px rgba(255,215,0,0.7);
+      border:4px solid #fff;position:relative;overflow:hidden;transition:all 0.3s;
+    }
+    .dl-btn::before{content:"↓";font-size:28px;position:absolute;left:22px;top:50%;transform:translateY(-50%);}
+    .dl-btn:hover{transform:scale(1.06);box-shadow:0 15px 40px rgba(255,215,0,0.9);}
+    .dl-btn:active{transform:scale(0.97);}
+  </style>
+</head>
+<body>
+
+  <div id="loading">Loading DB HACKER...</div>
+
+  <div id="app">
+    <!-- Slider -->
+    <div class="swiper" id="slider">
+      <div class="swiper-wrapper" id="sliderWrapper"></div>
+      <div class="swiper-pagination"></div>
+    </div>
+
+    <!-- Header -->
+    <div class="header">
+      <h1 id="title">DB HACKER</h1>
+      <div class="tiktok" id="tiktokHandle">@dbhacker</div>
+      <div class="logo-circle"><img id="logoImg" src="" alt="Logo"></div>
+      <div class="bio" id="bioText"></div>
+    </div>
+
+    <!-- Download Buttons -->
+    <div id="downloadList"></div>
+  </div>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+  <script>
+    // তোমার Firebase Config (অবশ্যই বসাবে)
+    const firebaseConfig = {
+  apiKey: "AIzaSyBNYIgh6HCPupUmc5d9HUlWHy-8lDHs6tY",
+  authDomain: "topupc-9a6de.firebaseapp.com",
+  databaseURL: "https://topupc-9a6de-default-rtdb.firebaseio.com",
+  projectId: "topupc-9a6de",
+  storageBucket: "topupc-9a6de.firebasestorage.app",
+  messagingSenderId: "204796568258",
+  appId: "1:204796568258:web:dcb03d4555e330aa5a115b"
+};
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const sliderWrapper = document.getElementById('sliderWrapper');
+    const downloadList = document.getElementById('downloadList');
+
+    // Load Everything
+    db.collection("config").doc("main").get().then(doc => {
+      if (doc.exists) {
+        const d = doc.data();
+        document.getElementById('title').textContent = d.title || "DB HACKER";
+        document.getElementById('tiktokHandle').textContent = d.tiktok || "@dbhacker";
+        document.getElementById('bioText').textContent = d.bio || "";
+        if (d.logo) document.getElementById('logoImg').src = d.logo;
+      }
+
+      // Load Slider
+      db.collection("slider").orderBy("order").get().then(snap => {
+        snap.forEach(s => {
+          const item = s.data();
+          const slide = document.createElement('div');
+          slide.className = "swiper-slide";
+          if (item.link) {
+            slide.innerHTML = `<a href="${item.link}" target="_blank"><img src="${item.image}" alt=""></a>`;
+          } else {
+            slide.innerHTML = `<img src="${item.image}" alt="">`;
+          }
+          sliderWrapper.appendChild(slide);
+        });
+        new Swiper('#slider', {
+          loop: true,
+          autoplay: { delay: 3000 },
+          pagination: { el: '.swiper-pagination', clickable: true },
+        });
+      });
+
+      // Load Download Buttons
+      db.collection("downloads").orderBy("order").get().then(snap => {
+        snap.forEach(d => {
+          const f = d.data();
+          const btn = document.createElement('a');
+          btn.href = f.link;
+          btn.target = "_blank";
+          btn.className = "dl-btn";
+          btn.textContent = f.name;
+          downloadList.appendChild(btn);
+        });
+      });
+
+      // Show App
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+    });
+  </script>
+</body>
+</html>
